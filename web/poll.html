@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="application-name" content="tally">
+  <title>tally · poll</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body data-page="poll">
+  <header class="top">
+    <a class="brand" href="/" aria-label="tally home">
+      <img src="/favicon.svg" alt="" width="28" height="28">
+      <span>tally</span>
+    </a>
+    <span class="tagline">live polls</span>
+  </header>
+
+  <main class="wrap">
+    <a class="back" href="/">← All polls</a>
+
+    <div id="notice" class="notice" role="alert" hidden></div>
+
+    <article id="poll" class="card poll" aria-live="polite">
+      <p class="muted">Loading…</p>
+    </article>
+
+    <div class="share">
+      <button type="button" id="copy-link" class="ghost">Copy link</button>
+      <span id="live" class="muted small"></span>
+    </div>
+
+    <details class="card admin">
+      <summary>Admin</summary>
+      <label for="admin-token">Admin token</label>
+      <input id="admin-token" type="password" placeholder="paste the ADMIN_TOKEN">
+      <div class="row">
+        <button type="button" id="close-poll" class="ghost">Close voting</button>
+        <button type="button" id="delete-poll" class="danger">Delete poll</button>
+      </div>
+    </details>
+  </main>
+
+  <footer class="foot">
+    <span id="health" class="dot" title="API health"></span>
+    <span id="version">tally</span>
+  </footer>
+</body>
+</html>

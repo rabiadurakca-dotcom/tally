@@ -1,0 +1,6 @@
+# Shell scripts, Dockerfiles and configs must keep LF line endings, even on Windows
+# (a CRLF in a shell script fails with: $'\r': command not found).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

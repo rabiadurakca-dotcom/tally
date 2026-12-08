@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="application-name" content="tally">
+  <meta name="description" content="tally: ask a question, share the link, watch the votes land.">
+  <title>tally · live polls</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body data-page="home">
+  <header class="top">
+    <a class="brand" href="/" aria-label="tally home">
+      <img src="/favicon.svg" alt="" width="28" height="28">
+      <span>tally</span>
+    </a>
+    <span class="tagline">live polls</span>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Ask a question. Share the link.<br>Watch the votes land.</h1>
+    </section>
+
+    <div id="notice" class="notice" role="alert" hidden></div>
+
+    <section aria-labelledby="polls-title">
+      <h2 id="polls-title">Polls</h2>
+      <ul id="polls" class="polls" aria-live="polite">
+        <li class="muted">Loading…</li>
+      </ul>
+    </section>
+
+    <section class="card create" aria-labelledby="create-title">
+      <h2 id="create-title">New poll</h2>
+      <p class="muted small">Creating polls needs the admin token. Voting is open to everyone.</p>
+      <form id="create-form" autocomplete="off">
+        <label for="question">Question</label>
+        <input id="question" name="question" maxlength="200" required placeholder="Where should the team lunch be on Friday?">
+
+        <fieldset>
+          <legend>Options <span class="muted small">(2 to 6)</span></legend>
+          <div id="options"></div>
+          <button type="button" id="add-option" class="ghost">+ Add option</button>
+        </fieldset>
+
+        <label for="admin-token">Admin token</label>
+        <input id="admin-token" name="admin-token" type="password" required placeholder="paste the ADMIN_TOKEN">
+        <p class="muted small">Kept only in this browser tab (sessionStorage).</p>
+
+        <button type="submit" class="primary">Create poll</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span id="health" class="dot" title="API health"></span>
+    <span id="version">tally</span>
+  </footer>
+</body>
+</html>
