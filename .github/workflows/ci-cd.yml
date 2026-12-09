@@ -1,0 +1,65 @@
+name: ci-cd
+
+on:
+  push: { branches: [main] }
+  pull_request: {}
+
+permissions: { contents: read }   # least privilege; jobs ask for more
+
+env:
+  TRIVY: aquasec/trivy:0.76.2
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.14" }
+      - run: pip install -r api/requirements-dev.txt
+      - run: python -m pytest -q
+        working-directory: api
+
+  secret-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }   # the WHOLE history, not just the last commit
+      - run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo"
+          zricethezav/gitleaks:v8.30.1 git /repo --redact
+
+  sast:
+    runs-on: ubuntu-24.04
+    container: { image: "semgrep/semgrep:1.187.0" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: semgrep scan --config auto --error .
+
+  deps:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: >-
+          docker run --rm -v "$PWD:/src" "$TRIVY"
+          fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 /src
+
+  build:
+
+    needs: [test, secret-scan, sast, deps]   # nothing is built until every gate is green
+    runs-on: ubuntu-24.04
+    permissions: { contents: read, packages: write }   # only this job may push to GHCR
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the image, tagged with the commit
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tally" >> "$GITHUB_ENV"
+          docker build \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --build-arg GIT_SHA="$GITHUB_SHA" \
+            -t "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tally:$GITHUB_SHA" .
+      - name: Trivy image gate
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY"
+          image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE:$GITHUB_SHA"
