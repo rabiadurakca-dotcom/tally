@@ -2,7 +2,7 @@
 
 - VM user / port: student02 / 8102
 - Live: http://52.147.206.234:8102
-- Last green pipeline run that deployed: <<RUN LINK>>
+- Last green pipeline run that deployed: https://github.com/rabiadurakca-dotcom/tally/actions/runs/48399797415
 - tally-check score: 33/33 (full output below)
 - Runbook: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 
@@ -77,5 +77,140 @@ The token is read from `--env-file` when the container is **created**, so it mus
 ## tally-check output
 
 ```
-<<TALLY-CHECK OUTPUT>>
+tally-check 3.0 ┬╖ user student02 ┬╖ http://127.0.0.1:8102 ┬╖ 2026-12-09 21:30 UTC
+
+1. Front door: nginx
+  PASS  F1  your port 8102 answers (HTTP)
+  PASS  F3  Server header hides the version (nginx)
+  PASS  F4  the tally front end (web/) is served, with correct content types
+  PASS  F5  poll pages (/p/<id>) are routed to poll.html
+  PASS  F6  /api/ reaches the API, and the API reaches its database
+  PASS  F7  the interactive API docs are not public (404/404)
+
+2. Security headers (checked on /, /api/healthz and /app.js)
+  PASS  H2  X-Content-Type-Options: nosniff
+  PASS  H3  clickjacking blocked (X-Frame-Options or CSP frame-ancestors)
+  PASS  H4  Referrer-Policy
+  PASS  H5  Content-Security-Policy, no unsafe-inline / unsafe-eval
+  PASS  H6  Permissions-Policy
+
+3. Limits and speed
+  PASS  L1  a 1 MB request body is refused (413)
+  PASS  L2  a normal page load is not rate-limited (200 200 200 200)
+  PASS  L3  a flood of 60 votes is rate-limited (54 x 429)
+  PASS  L4  text assets are gzip-compressed
+  PASS  L5  static assets are cacheable (max-age=3600)
+
+4. The container (your Docker daemon)
+  PASS  C1  the container tally is running
+  PASS  C2  it has a healthcheck and is healthy
+  PASS  C3  one door: only tally publishes a port, and it is 8102
+  PASS  C4  it runs as a non-root user (10001:10001)
+  PASS  C5  it is locked down (read-only, cap-drop ALL, no-new-privileges)
+  PASS  C6  it has a memory limit (256 MB) and a pids limit (100)
+  PASS  C7  it restarts by itself (unless-stopped)
+  PASS  C8  the data lives on the volume tally-data at /data (/data/tally.db)
+  PASS  C9  its logs are rotated (max-size 10m)
+  PASS  C10  no secrets baked into the image
+  PASS  C11  the image is tagged with a commit SHA (635062b6ec96)
+
+5. Your data (SQLite)
+  PASS  B1  the database file passes an integrity check
+  PASS  B2  ADMIN_TOKEN is strong (48 characters), and ~/tally/.env is private (600)
+  PASS  B3  1 of 1 polls are older than the container's last start (0h 35m ago): the data survives
+
+6. Delivery
+  PASS  D1  the live API reports its commit (635062b6ec96)
+  PASS  D2  the image carries OCI labels (source + revision = live commit)
+  PASS  D3  live = latest main (635062b6ec96): the pipeline shipped it
+  info  D4  your images use 111.6MB of the shared disk
+
+Bonus (not in the score: the brief's bonus list, so you know where you stand)
+  no    X1  a backup: no ~/backups folder
+        how: mkdir -p ~/backups && chmod 700 ~/backups; docker exec tally python -m app.dbtool dump | gzip > ~/backups/tally-$(date +%F-%H%M).sql.gz
+  no    X2  nightly backups from your crontab
+        how: crontab -e: the dump line above at 02:30 (write % as \%), keep the newest 7
+
+7. Pre-review of your repo and pipeline (not scored: the instructor still reads them)
+  reviewing https://github.com/rabiadurakca-dotcom/tally @ main (635062b6ec96)
+  PASS  R1  Dockerfile (Dockerfile): pinned base, non-root USER, HEALTHCHECK, nginx inside, no secrets, .dockerignore
+  PASS  R2  ci-cd.yml job 'deploy': docker run --name tally with one door, a named volume, --memory 256 MB, locked down, secrets via --env-file, waits until healthy
+  PASS  R3  nginx (nginx/nginx.conf): server_tokens off, body + rate limits, no location drops the security headers
+  PASS  R4  docs/RUNBOOK.md covers setup, deploy, roll back and token rotation (816 words)
+  PASS  R5  no secret in your git history (gitleaks, whole history)
+  FAIL  R6  SUBMISSION.md is missing: link to the run that deployed, tally-check output
+        fix: fill in every line of the template in PROJECT.md
+  PASS  P1  the pipeline runs on pull requests (ci-cd.yml) and on pushes (ci-cd.yml)
+  PASS  P2  pytest runs (job 'test')
+  PASS  P3  gitleaks scans the whole history (job 'secret-scan', fetch-depth: 0)
+  PASS  P4  semgrep fails the job on findings (job 'sast')
+  PASS  P5  Trivy fs fails on HIGH/CRITICAL (job 'deps')
+  PASS  P6  Trivy scans the image and fails on HIGH/CRITICAL (job 'build')
+  PASS  P7  no gate is bypassed (no || true, continue-on-error, --exit-code 0)
+  PASS  P8  deploy job 'deploy' runs only for main, after every gate, and the VM only pulls
+  PASS  P9  SSH uses a key from secrets and a pinned host key
+  PASS  P10  after the deploy, health and the live commit are checked
+  PASS  P11  every action is pinned to a full SHA, and permissions: are least-privilege
+  PASS  P12  the last pipeline run on main passed (ci-cd.yml)
+
+Score: 33/33  (graded)
+Pre-review: 17/18  (not scored: it shows what a reviewer will look for)
+Everything passes. Ship it.
+
+TALLY-CHECK-BEGIN v=3.0 user=student02 port=8102 score=33/33 review=17/18 commit=635062b6ec96d464569fc275a136a898498ae92d at=2026-12-09T21:30:34Z
+F1=PASS
+F3=PASS
+F4=PASS
+F5=PASS
+F6=PASS
+F7=PASS
+H2=PASS
+H3=PASS
+H4=PASS
+H5=PASS
+H6=PASS
+L1=PASS
+L2=PASS
+L3=PASS
+L4=PASS
+L5=PASS
+C1=PASS
+C2=PASS
+C3=PASS
+C4=PASS
+C5=PASS
+C6=PASS
+C7=PASS
+C8=PASS
+C9=PASS
+C10=PASS
+C11=PASS
+B1=PASS
+B2=PASS
+B3=PASS
+D1=PASS
+D2=PASS
+D3=PASS
+X1=no
+X2=no
+R1=PASS
+R2=PASS
+R3=PASS
+R4=PASS
+R5=PASS
+R6=FAIL
+P1=PASS
+P2=PASS
+P3=PASS
+P4=PASS
+P5=PASS
+P6=PASS
+P7=PASS
+P8=PASS
+P9=PASS
+P10=PASS
+P11=PASS
+P12=PASS
+TALLY-CHECK-END
+
 ```
