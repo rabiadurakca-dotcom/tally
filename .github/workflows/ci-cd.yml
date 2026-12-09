@@ -85,7 +85,7 @@ jobs:
         run: |
           install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
-          printf 'Host vm\n  HostName %s\n  User %s\n  StrictHostKeyChecking yes\n' \
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
             "$VM_HOST" "$VM_USER" > ~/.ssh/config
       - name: Deploy the scanned image (commands run on the VM, over SSH)
         run: |
