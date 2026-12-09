@@ -63,3 +63,47 @@ jobs:
         run: >-
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY"
           image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE:$GITHUB_SHA"
+
+      - name: Push to GHCR (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env: { GHCR_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: SSH with a key and a pinned host key
+        env:
+          SSH_KEY: "${{ secrets.VM_SSH_KEY }}"
+          KNOWN_HOSTS: "${{ secrets.VM_KNOWN_HOSTS }}"
+          VM_HOST: "${{ vars.VM_HOST }}"
+          VM_USER: "${{ vars.VM_USER }}"
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host vm\n  HostName %s\n  User %s\n  StrictHostKeyChecking yes\n' \
+            "$VM_HOST" "$VM_USER" > ~/.ssh/config
+      - name: Deploy the scanned image (commands run on the VM, over SSH)
+        run: |
+          ssh vm "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tally TAG=$GITHUB_SHA bash -s" <<'EOF'
+          set -euo pipefail
+          source ~/.lab.env
+          docker pull "$IMAGE:$TAG"
+          docker rm -f tally 2>/dev/null || true
+          docker run -d --name tally -p "$APP_PORT:8080" -v tally-data:/data --env-file ~/tally/.env \
+            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            --memory 256m --pids-limit 100 --restart unless-stopped \
+            --log-opt max-size=10m --log-opt max-file=3 "$IMAGE:$TAG"
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' tally)" = healthy ] && break
+            sleep 2
+          done
+          curl -fs "http://127.0.0.1:$APP_PORT/api/healthz"
+          curl -fs "http://127.0.0.1:$APP_PORT/api/version" | grep -q "\"commit\":\"$TAG\""
+          docker image prune -af >/dev/null
+          EOF
