@@ -34,7 +34,10 @@ $ curl -s http://127.0.0.1:8102/api/polls
 After the pipeline deployed a new commit:
 
 ```
-<<AFTER OUTPUT>>
+$ docker inspect -f '{{.Config.Image}}' tally
+ghcr.io/rabiadurakca-dotcom/tally:725aa1b6c94ea4d615f881c678e3814f5c9b21a4
+$ curl -s http://127.0.0.1:8102/api/polls
+[{"id":1,"question":"Does my data survive?","closed":false,"created_at":"2026-12-09T06:48:47.805000Z","total_votes":0}]
 ```
 
 New image, same poll.
